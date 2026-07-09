@@ -7,6 +7,31 @@ dim.data.table = function(x)
 methods::setPackageName("data.table",.global)
 .global$print = ""
 
+.scope_conflict_mode = function() {
+  opt = getOption("datatable.warn.scope.conflicts", FALSE)
+  if (isFALSE(opt) || is.null(opt)) return(NULL)
+  if (isTRUE(opt)) return("caller")
+  if (is.character(opt) && length(opt)==1L && opt %chin% c("caller", "search")) return(opt)
+  warningf("Option datatable.warn.scope.conflicts must be FALSE, TRUE, 'caller', or 'search'; ignoring")
+  NULL
+}
+
+.check_scope_conflicts = function(expr, arg, names_x, caller, mode) {
+  if (is.null(mode) || is.null(expr)) return(invisible())
+  if (arg=="j" && mode!="search") return(invisible())
+  syms = intersect(all.vars(expr, functions=FALSE), names_x)
+  if (!length(syms)) return(invisible())
+  has = vapply_1b(syms, exists, envir=caller, inherits=mode=="search")
+  if (!any(has)) return(invisible())
+  conflicts = syms[has]
+  warningf(
+    "data.table scope conflict in %s: symbol(s) %s are both column names and caller-scope variables in expression %s. Bare names inside DT[...] resolve to columns; rename caller variables or use env= for programming.",
+    arg,
+    brackify(conflicts),
+    brackify(paste(deparse(expr, width.cutoff=200L), collapse=" "))
+  )
+}
+
 # NB: if adding to/editing this list, be sure to do the following:
 #   (1) add to man/special-symbols.Rd
 #   (2) export() in NAMESPACE
@@ -573,6 +598,8 @@ replace_dot_alias = function(e) {
   byjoin = !is.null(by) && is.symbol(bysub) && bysub==".EACHI"
   naturaljoin = FALSE
   names_x = names(x)
+  scope_conflict_mode = if (is.null(env)) .scope_conflict_mode() else NULL
+  .check_scope_conflicts(bysub, if (keyby) "keyby" else "by", names_x, parent.frame(), scope_conflict_mode)
   if (missing(i) && !missing(on)) {
     on_tmp = eval.parent(.massagei(substitute(on)))
     if (!is.list(on_tmp) || !length(names(on_tmp))) {
@@ -637,6 +664,7 @@ replace_dot_alias = function(e) {
   }
   if (!missing(j)) {
     jsub = replace_dot_alias(jsub)
+    .check_scope_conflicts(jsub, "j", names_x, parent.frame(), scope_conflict_mode)
     root = root_name(jsub)
     # exclude '..1' etc. for #5460
     av = grepv("^[.][.](?:[.]|[0-9]+)$", all.vars(jsub), invert=TRUE)
@@ -726,6 +754,7 @@ replace_dot_alias = function(e) {
     }
   }
   if (!missing(i)) {
+    .check_scope_conflicts(isub, "i", names_x, parent.frame(), scope_conflict_mode)
     xo = NULL
     if (identical(isub, NA)) {
       # only possibility *isub* can be NA (logical) is the symbol NA itself; i.e. DT[NA]

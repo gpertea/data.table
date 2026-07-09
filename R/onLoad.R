@@ -94,6 +94,7 @@
     datatable.join.many=TRUE,           # mergelist, [.data.table #4383 #914
     datatable.dfdispatchwarn=TRUE,      # not a function argument
     datatable.warnredundantby=TRUE,     # not a function argument
+    datatable.warn.scope.conflicts=FALSE,# not a function argument
     datatable.alloccol=1024L,           # argument 'n' of alloc.col. Over-allocate 1024 spare column slots
     datatable.auto.index=TRUE,          # DT[col=="val"] to auto add index so 2nd time faster
     datatable.use.index=TRUE,           # global switch to address #1422

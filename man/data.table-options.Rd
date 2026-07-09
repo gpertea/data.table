@@ -102,6 +102,12 @@
       \code{data.table} status messages, including the startup message.}
     \item{\code{datatable.verbose}}{A logical, default \code{FALSE}. If \code{TRUE}, \code{data.table} will
       print detailed diagnostic information as it processes a query.}
+    \item{\code{datatable.warn.scope.conflicts}}{A logical or character string, default \code{FALSE}.
+      If \code{TRUE} or \code{"caller"}, \code{data.table} warns when symbols in \code{i}
+      or \code{by}/\code{keyby} are both column names and variables in the immediate caller scope.
+      If \code{"search"}, inherited caller scopes are checked too and \code{j} expressions are also
+      checked. This is a debugging aid for code where caller variables may accidentally reuse
+      column names.}
     \item{\code{datatable.enlist}}{Experimental feature. Default is \code{NULL}. If set to a function
       (e.g., \code{list}), the \code{j} expression can return a \code{list}, which will then
       be "enlisted" into columns in the result.}
